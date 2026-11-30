@@ -48,9 +48,9 @@ const BatchCard = ({ batch, year }) => {
             </p>
           </div>
 
-          <span className="text-4xl font-light text-[#D5D0C7] leading-none">
+          {/* <span className="text-4xl font-light text-[#D5D0C7] leading-none">
             {String(year).slice(-2)}
-          </span>
+          </span> */}
 
         </div>
 

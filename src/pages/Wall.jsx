@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowBigDown,
@@ -18,89 +18,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 
-/* ─── seed data ─────────────────────────────────────────────────── */
-const SEED_POSTS = [
-  {
-    id: 1,
-    author: 'Mainuddin Hasan',
-    batch: 'Batch 2016',
-    avatar: 'MH',
-    house: 'Nilgiri',
-    time: '3 h ago',
-    content:
-      'Just passed through Murshidabad today and felt the urge to revisit our old campus. The school still looks exactly the same — the assembly ground, the hostel corridors, those huge tamarind trees. Anyone else feeling the nostalgia?',
-    image: null,
-    upvotes: 48,
-    myVote: null,
-    comments: [
-      {
-        id: 101,
-        author: 'Priya Sen',
-        avatar: 'PS',
-        time: '2 h ago',
-        text: 'Oh yes! I still remember the evening prayers by the flagpole. Those days were pure.',
-        upvotes: 11,
-        myVote: null,
-        replies: [
-          { id: 1011, author: 'Rahul Mondal', avatar: 'RM', time: '1 h ago', text: 'The flagpole! And the PT ground in winter fog — unforgettable.', upvotes: 4, myVote: null },
-        ],
-      },
-      {
-        id: 102,
-        author: 'Aryan Das',
-        avatar: 'AD',
-        time: '1 h ago',
-        text: 'Batch 2018 here. Used to sneak samosas from the canteen. Those were the days!',
-        upvotes: 7,
-        myVote: null,
-        replies: [],
-      },
-    ],
-    saved: false,
-  },
-  {
-    id: 2,
-    author: 'Ria Ghosh',
-    batch: 'Batch 2019',
-    avatar: 'RG',
-    house: 'Aravali',
-    time: '7 h ago',
-    content:
-      'Sharing this photo from our batch\'s farewell. We were the last batch to have a stage play at the annual day. Miss everyone so much. Where are you all now?',
-    image: `${import.meta.env.BASE_URL}images/batch2018.jpg`,
-    upvotes: 134,
-    myVote: 1,
-    comments: [
-      {
-        id: 201,
-        author: 'Sourav Biswas',
-        avatar: 'SB',
-        time: '6 h ago',
-        text: 'I am in Delhi now working at a startup. This photo hits different.',
-        upvotes: 19,
-        myVote: null,
-        replies: [],
-      },
-    ],
-    saved: true,
-  },
-  {
-    id: 3,
-    author: 'Alumni Admin',
-    batch: 'Official',
-    avatar: 'AA',
-    house: null,
-    time: '12 h ago',
-    content:
-      '📢 Reminder: Alumni Meet 2026 registrations are open! Fill in your RSVP on the Events page and select your T-shirt size. Spots are limited. See you on campus!',
-    image: `${import.meta.env.BASE_URL}images/Alapan.jpg`,
-    upvotes: 92,
-    myVote: null,
-    comments: [],
-    saved: false,
-  },
-];
-
 const HOUSE_COLORS = {
   Aravali: '#60a5fa',
   Nilgiri: '#34d399',
@@ -109,8 +26,44 @@ const HOUSE_COLORS = {
   Official: '#f5d58b',
 };
 
+/* ─── helpers ─────────────────────────────────────────────────────── */
+function timeAgo(unixTs) {
+  if (!unixTs) return '';
+  const seconds = Math.floor((Date.now() - unixTs * 1000) / 1000);
+  const intervals = [
+    { label: 'yr', seconds: 31536000 },
+    { label: 'mo', seconds: 2592000 },
+    { label: 'wk', seconds: 604800 },
+    { label: 'd', seconds: 86400 },
+    { label: 'h', seconds: 3600 },
+    { label: 'm', seconds: 60 },
+  ];
+  for (const { label, seconds: sec } of intervals) {
+    const count = Math.floor(seconds / sec);
+    if (count >= 1) return `${count}${label} ago`;
+  }
+  return 'just now';
+}
+
 /* ─── small helpers ──────────────────────────────────────────────── */
-function AvatarCircle({ initials, size = 44 }) {
+function AvatarCircle({ initials, size = 44, img }) {
+  if (img) {
+    return (
+      <img
+        src={img}
+        alt={initials}
+        className="alumni-chat-avatar"
+        style={{
+          width: size,
+          height: size,
+          fontSize: size < 36 ? '0.72rem' : '0.9rem',
+          flexShrink: 0,
+          objectFit: 'cover',
+        }}
+        aria-hidden="true"
+      />
+    );
+  }
   return (
     <span
       className="alumni-chat-avatar"
@@ -271,8 +224,11 @@ function PostCard({ post, onVote, onComment, onReply, onSave }) {
       <div className="alumni-stack-sm">
         {/* Author row */}
         <div className="alumni-flex-wrap">
-          <AvatarCircle initials={post.avatar} size={40} />
+          <AvatarCircle initials={post.avatar} size={40} img={post.img} />
           <div>
+            {post.title && (
+              <span className="font-semibold text-sm" style={{ display: 'block', marginBottom: '0.15rem' }}>{post.title}</span>
+            )}
             <span className="font-semibold">{post.author}</span>
             {post.house && (
               <span
@@ -308,7 +264,7 @@ function PostCard({ post, onVote, onComment, onReply, onSave }) {
             aria-expanded={showComments}
           >
             <MessageSquare size={16} />
-            <span>{post.comments.length}</span>
+            <span>{post.replies ?? post.comments.length}</span>
           </button>
           <button type="button" className="alumni-icon-btn">
             <Share2 size={16} />
@@ -511,11 +467,51 @@ function SortBar({ sort, setSort }) {
 /* ─── main Wall page ─────────────────────────────────────────────── */
 export default function Wall() {
   const { account } = useAuth();
-  const [posts, setPosts] = useState(SEED_POSTS);
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [sort, setSort] = useState('hot');
 
+  useEffect(() => {
+    let cancelled = false;
+    async function fetchPosts() {
+      try {
+        setLoading(true);
+        const res = await fetch('https://api.jnvmurshidabad.workers.dev/api/wall/posts');
+        if (!res.ok) throw new Error('Failed to load posts');
+        const data = await res.json();
+        if (cancelled) return;
+        const mapped = (data.posts || []).map((p) => ({
+          id: p.id,
+          author: p.author?.name || 'Navodayan',
+          batch: p.author?.batch ? `Batch ${p.author.batch}` : 'Member',
+          avatar: p.author?.initials || null,
+          img: p.author?.avatar || null,
+          house: p.author?.badge ? 'Official' : null,
+          time: timeAgo(p.created_at),
+          content: p.body || p.title || '',
+          title: p.title || null,
+          image: p.image || null,
+          upvotes: p.score ?? 0,
+          myVote: p.myVote || null,
+          comments: [],
+          replies: p.replies ?? 0,
+          saved: false,
+          canEdit: p.canEdit,
+        }));
+        setPosts(mapped);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    fetchPosts();
+    return () => { cancelled = true; };
+  }, []);
+
   const sorted = [...posts].sort((a, b) =>
-    sort === 'hot' ? b.upvotes - a.upvotes : b.id - a.id
+    sort === 'hot' ? b.upvotes - a.upvotes : b.id.localeCompare(a.id)
   );
 
   function vote(type, postId, commentId, dir) {
@@ -617,6 +613,21 @@ export default function Wall() {
           <p className="alumni-lead">Share memories, updates, and news with the JNV Murshidabad community.</p>
         </motion.div>
 
+        {loading && (
+          <div className="alumni-stack-md" style={{ textAlign: 'center', padding: '4rem 1rem' }}>
+            <span className="alumni-gradient-title" style={{ fontSize: '3rem' }}>⏳</span>
+            <p className="alumni-lead">Loading posts from the wall…</p>
+          </div>
+        )}
+
+        {error && !loading && (
+          <div className="alumni-stack-md" style={{ textAlign: 'center', padding: '4rem 1rem' }}>
+            <span className="alumni-gradient-title" style={{ fontSize: '3rem' }}>⚠️</span>
+            <p className="alumni-lead">{error}</p>
+          </div>
+        )}
+
+        {!loading && !error && (
         <div className="alumni-wall-layout">
           {/* Feed */}
           <div className="alumni-wall-main">
@@ -648,7 +659,7 @@ export default function Wall() {
               <div className="alumni-stack-sm">
                 {[
                   { label: 'Alumni posts', value: posts.length },
-                  { label: 'Comments today', value: posts.reduce((s, p) => s + p.comments.length, 0) },
+                  { label: 'Comments today', value: posts.reduce((s, p) => s + (p.replies ?? 0), 0) },
                   { label: 'Saved by you', value: savedPosts.length },
                 ].map((item) => (
                   <div key={item.label} className="alumni-flex-wrap" style={{ justifyContent: 'space-between' }}>
@@ -684,6 +695,7 @@ export default function Wall() {
             </div>
           </aside>
         </div>
+        )}
       </div>
     </div>
   );
