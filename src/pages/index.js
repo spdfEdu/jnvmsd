@@ -8,3 +8,5 @@ export { default as Gallery } from "./Gallery.jsx";
 export { default as About } from "./About.jsx";
 export { default as Contact } from "./Contact.jsx";
 export { default as NotFound } from "./NotFound.jsx";
+export { default as Wall } from "./Wall.jsx";
+export { default as Messenger } from "./Messenger.jsx";

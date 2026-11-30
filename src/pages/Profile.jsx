@@ -29,7 +29,7 @@ const PROFILE_BENEFITS = [
     icon: ShieldCheck,
     tag: 'Safe Updates',
     title: 'Sensitive Edits Are Reviewed',
-    body: 'Career, city, and bio updates save smoothly while identity changes like name or batch require admin verification.',
+    body: 'Most updates save live while identity changes like name or batch require administrator verification.',
   },
   {
     icon: Camera,
@@ -41,7 +41,7 @@ const PROFILE_BENEFITS = [
     icon: Lock,
     tag: 'Privacy Control',
     title: 'Protected Contact Ledger',
-    body: 'Phone numbers and street addresses are shared only with authorized batch organizers.',
+    body: 'DOB, phone numbers, PIN code, and street address are shown only to authorized admins and core members.',
   },
 ];
 
@@ -53,13 +53,13 @@ const ONBOARDING_STEPS = [
   },
   {
     step: 'Step 02 · Complete Dataset',
-    title: 'Fill Batch, House, Career & Blood Group',
-    body: 'Provide your graduating year, residential house, occupation, and optional blood group for the donor network.',
+    title: 'Fill Personal, Education, Work & JNV Visits',
+    body: 'Provide your personal details, education & employment history, JNV visits, social links, and memories.',
   },
   {
     step: 'Step 03 · Approval',
     title: 'Administrator Verification',
-    body: 'Admins verify new alumni records or link legacy batch entries so your public listing goes live cleanly.',
+    body: 'Admins verify new alumni records or name/batch updates so your public listing goes live cleanly.',
   },
   {
     step: 'Step 04 · Connect & RSVP',
@@ -126,6 +126,15 @@ export default function Profile() {
     }
   }
 
+  const displayName =
+    account?.member?.draft?.Name ||
+    account?.member?.data?.Name ||
+    account?.user?.name;
+  const displayBatch =
+    account?.member?.draft?.Batch ||
+    account?.member?.data?.Batch ||
+    account?.member?.batch;
+
   return (
     <Page
       eyebrow="Member Workspace"
@@ -159,10 +168,10 @@ export default function Profile() {
     >
       <MotionSection
         eyebrow="Profile & Photos"
-        title={account ? 'Manage your alumni record' : 'Member authentication'}
+        title={account ? 'Edit your alumni profile' : 'Member authentication'}
         description={
           account
-            ? 'Review your status, edit your dataset fields, and upload photos.'
+            ? 'All personal, contact, address, education, employment, JNV visit, social, and bio sections are open for editing below.'
             : 'Sign in to access your profile form and event registrations.'
         }
         compact
@@ -175,19 +184,42 @@ export default function Profile() {
           <GoogleSignIn />
         ) : (
           <div className="alumni-stack-lg">
-            <div className="alumni-glass-soft alumni-panel-pad-sm alumni-toolbar">
-              <span>
-                {account.user.email} · {account.role || 'Member'}
-              </span>
-              <button className="secondary" onClick={logout}>
-                Sign out
-              </button>
+            {/* Member identity summary header */}
+            <div className="alumni-glass alumni-panel-pad alumni-stack-md">
+              <div className="alumni-profile-header">
+                <div className="alumni-profile-identity">
+                  {account.member?.photo || account.member?.draft_photo ? (
+                    <PrivatePhoto
+                      key={photoVersion}
+                      path="/api/me/photo"
+                      alt="My profile photo"
+                    />
+                  ) : account.member?.data?.gpic || account.user.picture ? (
+                    <img
+                      className="alumni-avatar"
+                      src={account.member?.data?.gpic || account.user.picture}
+                      alt={displayName || 'Member avatar'}
+                    />
+                  ) : null}
+                  <div className="alumni-stack-sm">
+                    <h2>{displayName || 'Navodayan Member'}</h2>
+                    <p className="alumni-muted">
+                      {account.user.email} · {account.role || 'Member'}
+                      {displayBatch ? ` · Batch ${displayBatch}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <button className="secondary" onClick={logout}>
+                  Sign out
+                </button>
+              </div>
+
+              <p className="alumni-notice">
+                Profile status: {account.member?.status || 'Not yet submitted'}
+              </p>
             </div>
 
-            <p className="alumni-notice">
-              Profile status: {account.member?.status || 'Not yet submitted'}
-            </p>
-
+            {/* Always-editable sectioned alumni form */}
             <ProfileForm
               key={account.member?.id || 'new'}
               initial={{
@@ -209,15 +241,15 @@ export default function Profile() {
               }}
             />
 
+            {/* Photos management card */}
             <section className="alumni-glass alumni-panel-pad alumni-stack-md">
-              <h2>My photos</h2>
-              {account.member?.photo || account.member?.draft_photo ? (
-                <PrivatePhoto
-                  key={photoVersion}
-                  path="/api/me/photo"
-                  alt="My profile photo"
-                />
-              ) : null}
+              <div className="alumni-stack-sm">
+                <h2>Photos</h2>
+                <p className="alumni-muted">
+                  Your profile photo and up to five approved gallery memories appear on the site along with your batch.
+                </p>
+              </div>
+
               <label className="alumni-field">
                 <span>Profile photo</span>
                 <input
@@ -227,15 +259,18 @@ export default function Profile() {
                   onChange={(event) => upload(event, true)}
                 />
               </label>
+
               <p className="alumni-muted">
                 Save your profile before adding a DP. Gallery uploads become available after profile approval.
               </p>
+
               <Field
                 label="Photo caption"
                 value={caption}
                 maxLength={200}
                 onChange={setCaption}
               />
+
               <label className="alumni-field">
                 <span>Add gallery photo</span>
                 <input
@@ -249,7 +284,9 @@ export default function Profile() {
                   onChange={(event) => upload(event, false)}
                 />
               </label>
+
               <Status resource={gallery} />
+
               <div className="alumni-grid">
                 {gallery.data?.photos?.map((photo) => (
                   <article className="alumni-card" key={photo.id}>
@@ -266,6 +303,7 @@ export default function Profile() {
                   </article>
                 ))}
               </div>
+
               {notice && (
                 <p role="status" className="alumni-notice">
                   {notice}

@@ -15,6 +15,8 @@ import AuthProvider from "./auth/AuthProvider";
 import Profile from "./pages/Profile";
 import Manage from "./pages/Manage";
 import Organizers from "./pages/Organizers";
+import Wall from "./pages/Wall";
+import Messenger from "./pages/Messenger";
 
 
 /** Render the app view. */
@@ -42,6 +44,8 @@ const App = () => {
               <Route path="/profile" element={<Profile />} />
               <Route path="/manage" element={<Manage />} />
               <Route path="/organizers" element={<Organizers />} />
+              <Route path="/wall" element={<Wall />} />
+              <Route path="/messagner" element={<Messenger />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>

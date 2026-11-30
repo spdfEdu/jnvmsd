@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Dialog,
   DialogClose,
@@ -8,20 +11,24 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import CommunityNews from "../components/alumni/CommunityNews";
-import BackgroundVideo from "../components/layout/BackgroundVideo";
+// import BackgroundVideo from "../components/layout/BackgroundVideo";
 import BatchCard from "@/components/BatchCard";
 
 /** Render the home view. */
 const Home = () => {
+  const [showAllBatches, setShowAllBatches] = useState(false);
+
   const batches = Array.from({ length: 17 }, (_, index) => ({
     id: index + 1,
     year: `${2003 + index}-${2004 + index}`,
     batch: `Batch ${index + 1}`,
   }));
 
+  const visibleBatches = showAllBatches ? batches : batches.slice(0, 3);
+
   return (
     <div className="w-full min-h-screen relative">
-      <BackgroundVideo />
+      {/* <BackgroundVideo /> */}
 
       <div className="">
         <Dialog>
@@ -29,7 +36,7 @@ const Home = () => {
             <DialogTrigger
               render={
                 <Button
-                  className="text-gray-700 fixed bottom-5 right-5 rounded-full h-20 w-20 border-b-rose-700 border-t-blue-700 border-r-amber-400 border-l-lime-600 border-8"
+                  className="text-gray-700 fixed bottom-5 right-5 rounded-full h-20 w-20 border-b-rose-700 border-t-blue-700 border-r-amber-400 border-l-lime-600 border-8 z-100"
                   variant="outline"
                 >
                   News
@@ -192,13 +199,42 @@ const Home = () => {
         </center>
 
         <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {batches.map((item) => (
-            <div className="w-full" key={item.id}>
-              <BatchCard year={item.year} batch={item.batch}  />
-            </div>
-          ))}
+          <AnimatePresence initial={false}>
+            {visibleBatches.map((item) => (
+              <motion.div
+                className="w-full"
+                key={item.id}
+                layout
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+              >
+                <BatchCard year={item.year} batch={item.batch} />
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
-        <div className=""></div>
+
+        <div className="flex flex-col items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAllBatches((prev) => !prev)}
+            aria-expanded={showAllBatches}
+            aria-label={showAllBatches ? "Collapse batches" : "Show all batches"}
+            className="group flex items-center justify-center w-12 h-12 rounded-full border border-amber-100/40 bg-amber-100/10 text-amber-100 hover:bg-amber-100/20 hover:border-amber-100/80 transition"
+          >
+            <ChevronDown
+              size={24}
+              className={`transition-transform duration-300 ${
+                showAllBatches ? "rotate-180" : "rotate-0"
+              }`}
+            />
+          </button>
+          <span className="text-xs tracking-widest uppercase text-gray-300">
+            {showAllBatches ? "Show less" : `Show all ${batches.length} batches`}
+          </span>
+        </div>
 
         {/* ----------------latest events------------------ */}
         <div className="flex flex-col gap-6">
