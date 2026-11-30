@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
+import ParticleNetwork from "./components/layout/ParticleNetwork";
 import Home from "./pages/Home";
 import Reunion2026 from "./pages/Reunion2026";
 import Batches from "./pages/Batches";
@@ -28,7 +29,7 @@ const App = () => {
       >
         <div className="flex flex-col min-h-screen">
           <Navbar />
-          
+          <ParticleNetwork />
           <main className="flex-1">
             <Routes>
               <Route path="/" element={<Navigate to="/homepage" replace />} />
