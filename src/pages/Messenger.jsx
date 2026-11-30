@@ -66,7 +66,7 @@ function AvatarCircle({ initials, size = 44, online = false }) {
 }
 
 export default function Messenger() {
-  const { account: _account } = useAuth();
+  useAuth();
   const [contacts, setContacts] = useState(SEED_CONTACTS);
   const [threads, setThreads] = useState(SEED_THREADS);
   const [activeId, setActiveId] = useState(null);
@@ -113,7 +113,7 @@ export default function Messenger() {
 
   /* ── renders ─────────────────────────────────────────────────── */
   const sidebarContent = (
-    <div className="alumni-messenger-sidebar" style={{ padding: '1.25rem' }}>
+    <div className="alumni-messenger-sidebar">
       {/* Header */}
       <div className="alumni-flex-wrap" style={{ justifyContent: 'space-between' }}>
         <span className="alumni-gradient-title" style={{ fontSize: '1.4rem' }}>Messages</span>
@@ -337,28 +337,19 @@ export default function Messenger() {
           <p className="alumni-lead">Message and connect directly with fellow Navodayans.</p>
         </motion.div>
 
-        {/* Messenger shell */}
-        <div
-          className="alumni-messenger-shell"
-          style={{ gridTemplateColumns: showInfo && active ? '330px minmax(0,1fr) 270px' : '330px minmax(0,1fr)' }}
-        >
-          {/* Mobile: show sidebar or chat */}
-          <div className={`alumni-messenger-sidebar-hidden ${mobilePane === 'list' ? '' : 'alumni-messenger-sidebar-hidden'}`} style={{ display: mobilePane === 'chat' ? 'none' : undefined }}>
+        {/* Messenger shell: single pane on mobile, sidebar + chat on desktop, info panel on wide screens */}
+        <div className={`alumni-messenger-shell ${showInfo && active ? 'alumni-messenger-shell--info' : ''}`}>
+          {/* Contacts list (hidden in chat view on mobile) */}
+          <div className={`alumni-messenger-sidebar ${mobilePane === 'chat' ? 'alumni-messenger-pane--hidden' : ''}`}>
             {sidebarContent}
           </div>
 
-          <div style={{ display: mobilePane === 'list' ? 'none' : undefined }} className="hidden-on-mobile-list alumni-messenger-main-pane">
+          {/* Chat pane (hidden in list view on mobile) */}
+          <div className={`alumni-messenger-main-pane ${mobilePane === 'list' ? 'alumni-messenger-pane--hidden' : ''}`}>
             {chatContent}
           </div>
 
-          {/* Desktop: always show both */}
-          <style>{`
-            @media (min-width: 761px) {
-              .hidden-on-mobile-list { display: flex !important; flex-direction: column; }
-              .alumni-messenger-sidebar-hidden { display: flex !important; flex-direction: column; }
-            }
-          `}</style>
-
+          {/* Contact info panel (desktop only) */}
           {showInfo && active && infoPanel}
         </div>
       </div>
